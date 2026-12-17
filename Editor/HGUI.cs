@@ -6,6 +6,8 @@ namespace HH.Editor
     using System.Reflection;
     using NUnit.Compatibility;
     using UnityEditor;
+    using UnityEditorInternal;
+    using UnityEditorInternal.VersionControl;
     using UnityEngine;
 
     public static class HGUI
@@ -56,7 +58,7 @@ namespace HH.Editor
             { typeof(Enum), (content, value, layoutOptions) => EditorGUILayout.EnumFlagsField(content, (Enum)value) },
             { typeof(Vector2Int), (content, value, layoutOptions) => EditorGUILayout.Vector2IntField(content, (Vector2Int)value) },
             { typeof(Vector3Int), (content, value, layoutOptions) => EditorGUILayout.Vector3IntField(content, (Vector3Int)value) },
-
+            { typeof(Array), (content, value, layoutOptions) => DrawReorderableList((SerializedProperty)value, content, layoutOptions) },
             // Add more types as needed
         };
 
@@ -73,6 +75,23 @@ namespace HH.Editor
         public static object DrawLayoutField(object value, GUIContent content, GUILayoutOption[] layoutOptions)
         {
             return LayoutMap[value.GetType()](content, value, layoutOptions);
+        }
+
+        public static object DrawReorderableList(SerializedProperty value, GUIContent content, GUILayoutOption[] layoutOptions)
+        {
+            ReorderableList callList = new(value.serializedObject, value, true, true, true, true);
+
+            callList.drawHeaderCallback = (r => EditorGUI.LabelField(r, new GUIContent("List Header", "List Tooltip")));
+
+            callList.drawElementCallback = (rect, i, active, focused) =>
+            {
+                SerializedProperty listItem = value.GetArrayElementAtIndex(i);
+                rect.height = EditorGUIUtility.singleLineHeight;
+
+                EditorGUILayout.PropertyField(listItem);
+            };
+            callList.DoLayoutList();
+            return callList;
         }
 
         public static (bool IsExpanded, bool PrivateFields) ClassField(Rect position, GUIContent label, object data, bool isExpanded, bool includePrivateFields)
