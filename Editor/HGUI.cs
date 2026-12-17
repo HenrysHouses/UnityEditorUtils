@@ -74,6 +74,11 @@ namespace HH.Editor
 
         public static object DrawLayoutField(object value, GUIContent content, GUILayoutOption[] layoutOptions)
         {
+            if (value.GetType().IsArray)
+            {
+                return LayoutMap[typeof(Array)](content, value, layoutOptions);
+            }
+
             return LayoutMap[value.GetType()](content, value, layoutOptions);
         }
 
@@ -90,6 +95,7 @@ namespace HH.Editor
 
                 EditorGUILayout.PropertyField(listItem);
             };
+
             callList.DoLayoutList();
             return callList;
         }
