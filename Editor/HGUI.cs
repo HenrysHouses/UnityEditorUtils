@@ -205,7 +205,7 @@ namespace HH.Editor
 
                     // object result = DrawField(rect, elementType, "", listItem);
 		    Debug.Log(elementType); 
-                    object result = DrawField(rect, "", listItem);
+                    object result = DrawField(rect, elementType, "", listItem);
                     listValue[i] = result;
                 };
 
