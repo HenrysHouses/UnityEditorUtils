@@ -107,10 +107,14 @@ namespace HH.Editor
 
         public static object DrawLayoutField(Type fieldType, object value, GUIContent content, GUILayoutOption[] layoutOptions)
         {
-            if (fieldType.IsArray)
-            {
-                return LayoutMap[typeof(Array)](content, value, layoutOptions);
-            }
+	    if (fieldType.IsArray)
+	    {
+		    return LayoutMap[typeof(Array)](content, value, layoutOptions);
+	    }
+	    else if (typeof(IList).IsAssignableFrom(fieldType))
+	    {
+		   return LayoutMap[typeof(Array)](content, value, layoutOptions);
+	    }
 
             return LayoutMap[fieldType](content, value, layoutOptions);
         }
@@ -154,7 +158,9 @@ namespace HH.Editor
 	    }
 	    else if (value is IList listValue)
 	    {
-		Type elementType = listValue.GetType().GetGenericTypeDefinition();
+		Type elementType = listValue.GetType().GetElementType();
+		elementType ??= listValue.GetType().GetGenericTypeDefinition();
+
 		callList = new(listValue, elementType, true, true, true, true);
 
 		if (content == null)
