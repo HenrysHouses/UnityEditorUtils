@@ -81,6 +81,7 @@ namespace HH.Editor
 
         public static object DrawField(Rect position, Type fieldType, string label, object value)
         {
+	    Debug.Log("field type: " + fieldType); 
 	    Debug.Log("has drawer: " + !DrawerMap.ContainsKey(fieldType)); 
 
             if (fieldType.IsArray || typeof(IList).IsAssignableFrom(fieldType))
