@@ -60,23 +60,64 @@ namespace HH.Editor
             { typeof(Enum), (content, value, layoutOptions) => EditorGUILayout.EnumFlagsField(content, (Enum)value) },
             { typeof(Vector2Int), (content, value, layoutOptions) => EditorGUILayout.Vector2IntField(content, (Vector2Int)value) },
             { typeof(Vector3Int), (content, value, layoutOptions) => EditorGUILayout.Vector3IntField(content, (Vector3Int)value) },
-            { typeof(Array), (content, value, layoutOptions) => DrawReorderableList((SerializedProperty)value, content, layoutOptions) },
+            { typeof(Array), (content, value, layoutOptions) => DrawReorderableList(value, content, layoutOptions) },
             // Add more types as needed
         };
 
+
+        public static object DrawField<T>(Rect position, string label, T value)
+        {
+            if (value.GetType().IsArray || value is IList)
+            {
+                return DrawerMap[typeof(Array)](position, label, value);
+            }
+
+            return DrawerMap[typeof(T)](position, label, value);
+        }
+
+        public static object DrawField(Rect position, Type fieldType, string label, object value)
+        {
+            if (fieldType.IsArray)
+            {
+                return DrawerMap[typeof(Array)](position, label, value);
+            }
+
+            return DrawerMap[fieldType](position, label, value);
+        }
+
+        public static object DrawField(Rect position, string label, object value)
+        {
+            if (value.GetType().IsArray || value is IList)
+            {
+                return DrawerMap[typeof(Array)](position, label, value);
+            }
+
+            return DrawerMap[value.GetType()](position, label, value);
+        }
+
         public static object DrawLayoutField<T>(T value, GUIContent content, GUILayoutOption[] layoutOptions)
         {
+            if (value.GetType().IsArray || value is IList)
+            {
+                return LayoutMap[typeof(Array)](content, value, layoutOptions);
+            }
+
             return LayoutMap[typeof(T)](content, value, layoutOptions);
         }
 
         public static object DrawLayoutField(Type fieldType, object value, GUIContent content, GUILayoutOption[] layoutOptions)
         {
+            if (fieldType.IsArray)
+            {
+                return LayoutMap[typeof(Array)](content, value, layoutOptions);
+            }
+
             return LayoutMap[fieldType](content, value, layoutOptions);
         }
 
         public static object DrawLayoutField(object value, GUIContent content, GUILayoutOption[] layoutOptions)
         {
-            if (value.GetType().IsArray)
+            if (value.GetType().IsArray || value is IList)
             {
                 return LayoutMap[typeof(Array)](content, value, layoutOptions);
             }
@@ -130,7 +171,7 @@ namespace HH.Editor
 		    var listItem = listValue[i];
 		    rect.height = EditorGUIUtility.singleLineHeight;
 
-		    object result = DrawLayoutField(listItem, new GUIContent("", ""), layoutOptions);
+		    object result = DrawField(rect, "", listItem);
 		    listValue[i] = result;
 		};
 
