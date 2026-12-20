@@ -77,7 +77,7 @@ namespace HH.Editor
 
         public static object DrawField(Rect position, Type fieldType, string label, object value)
         {
-            if (fieldType.IsArray)
+            if (fieldType.IsArray || typeof(IList).IsAssignableFrom(fieldType))
             {
                 return DrawerMap[typeof(Array)](position, label, value);
             }
@@ -107,14 +107,10 @@ namespace HH.Editor
 
         public static object DrawLayoutField(Type fieldType, object value, GUIContent content, GUILayoutOption[] layoutOptions)
         {
-	    if (fieldType.IsArray)
-	    {
-		    return LayoutMap[typeof(Array)](content, value, layoutOptions);
-	    }
-	    else if (typeof(IList).IsAssignableFrom(fieldType))
-	    {
-		   return LayoutMap[typeof(Array)](content, value, layoutOptions);
-	    }
+            if (fieldType.IsArray || typeof(IList).IsAssignableFrom(fieldType))
+            {
+                return LayoutMap[typeof(Array)](content, value, layoutOptions);
+            }
 
             return LayoutMap[fieldType](content, value, layoutOptions);
         }
@@ -131,58 +127,60 @@ namespace HH.Editor
 
         public static object DrawReorderableList(object value, GUIContent content, GUILayoutOption[] layoutOptions)
         {
-	    ReorderableList callList = null;
+            ReorderableList callList = null;
 
-	    if (value is SerializedProperty serializedValue)
-	    {
-		callList = new(serializedValue.serializedObject, serializedValue, true, true, true, true);
+            if (value is SerializedProperty serializedValue)
+            {
+                callList = new(serializedValue.serializedObject, serializedValue, true, true, true, true);
 
-		if (content == null)
-		{
-		    callList.drawHeaderCallback = (r => EditorGUI.LabelField(r, new GUIContent(serializedValue.displayName, serializedValue.tooltip)));
-		}
-		else
-		{
-		    callList.drawHeaderCallback = (r => EditorGUI.LabelField(r, content));
-		}
+                if (content == null)
+                {
+                    callList.drawHeaderCallback = (r => EditorGUI.LabelField(r, new GUIContent(serializedValue.displayName, serializedValue.tooltip)));
+                }
+                else
+                {
+                    callList.drawHeaderCallback = (r => EditorGUI.LabelField(r, content));
+                }
 
-		callList.drawElementCallback = (rect, i, active, focused) =>
-		{
-		    SerializedProperty listItem = serializedValue.GetArrayElementAtIndex(i);
-		    rect.height = EditorGUIUtility.singleLineHeight;
+                callList.drawElementCallback = (rect, i, active, focused) =>
+                {
+                    SerializedProperty listItem = serializedValue.GetArrayElementAtIndex(i);
+                    rect.height = EditorGUIUtility.singleLineHeight;
 
-		    EditorGUILayout.PropertyField(listItem);
-		};
+                    EditorGUILayout.PropertyField(listItem);
+                };
 
-		callList.DoLayoutList();
-	    }
-	    else if (value is IList listValue)
-	    {
-		Type elementType = listValue.GetType().GetElementType();
-		elementType ??= listValue.GetType().GetGenericTypeDefinition();
+                callList.DoLayoutList();
+            }
+            else if (value is IList listValue)
+            {
+                Type elementType = listValue.GetType().GetElementType();
+                elementType ??= listValue.GetType().GetGenericTypeDefinition();
 
-		callList = new(listValue, elementType, true, true, true, true);
+                callList = new(listValue, elementType, true, true, true, true);
 
-		if (content == null)
-		{
-		    callList.drawHeaderCallback = (r => EditorGUI.LabelField(r, new GUIContent("List Header", "List Tooltip")));
-		}
-		else
-		{
-		    callList.drawHeaderCallback = (r => EditorGUI.LabelField(r, content));
-		}
+                if (content == null)
+                {
+                    callList.drawHeaderCallback = (r => EditorGUI.LabelField(r, new GUIContent("List Header", "List Tooltip")));
+                }
+                else
+                {
+                    callList.drawHeaderCallback = (r => EditorGUI.LabelField(r, content));
+                }
 
-		callList.drawElementCallback = (rect, i, active, focused) =>
-		{
-		    var listItem = listValue[i];
-		    rect.height = EditorGUIUtility.singleLineHeight;
+                callList.drawElementCallback = (rect, i, active, focused) =>
+                {
+                    var listItem = listValue[i];
+                    rect.height = EditorGUIUtility.singleLineHeight;
 
-		    object result = DrawField(rect, "", listItem);
-		    listValue[i] = result;
-		};
+                    // object result = DrawField(rect, elementType, "", listItem);
+		    Debug.Log(elementType); 
+                    object result = DrawField(rect, "", listItem);
+                    listValue[i] = result;
+                };
 
-		callList.DoLayoutList();
-	    }
+                callList.DoLayoutList();
+            }
 
             return callList;
         }
