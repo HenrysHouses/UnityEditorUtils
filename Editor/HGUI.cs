@@ -74,6 +74,7 @@ namespace HH.Editor
 	    else if (!DrawerMap.ContainsKey(typeof(T)))
 	    {
 		ClassField(position, new GUIContent(label, ""), value, true, true);
+		return null;
 	    }
 
             return DrawerMap[typeof(T)](position, label, value);
@@ -86,11 +87,13 @@ namespace HH.Editor
 
             if (fieldType.IsArray || typeof(IList).IsAssignableFrom(fieldType))
             {
+
                 return DrawerMap[typeof(Array)](position, label, value);
             }
 	    else if (!DrawerMap.ContainsKey(fieldType))
 	    {
 		ClassField(position, new GUIContent(label, ""), value, true, true);
+		return null;
 	    }
 
             return DrawerMap[fieldType](position, label, value);
@@ -105,6 +108,7 @@ namespace HH.Editor
 	    else if (!DrawerMap.ContainsKey(value.GetType()))
 	    {
 		ClassField(position, new GUIContent(label, ""), value, true, true);
+		return null;
 	    }
 
             return DrawerMap[value.GetType()](position, label, value);
