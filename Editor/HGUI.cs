@@ -36,6 +36,7 @@ namespace HH.Editor
             { typeof(Enum), (position, label, value) => EditorGUI.EnumFlagsField(position, label, (Enum)value) },
             { typeof(Vector2Int), (position, label, value) => EditorGUI.Vector2IntField(position, label, (Vector2Int)value) },
             { typeof(Vector3Int), (position, label, value) => EditorGUI.Vector3IntField(position, label, (Vector3Int)value) },
+            { typeof(Array), (position, label, value) => DrawReorderableList(position, value, label) },
 
             // Add more types as needed
         };
@@ -162,7 +163,8 @@ namespace HH.Editor
             return LayoutMap[value.GetType()](content, value, layoutOptions);
         }
 
-        public static object DrawReorderableList(object value, GUIContent content, GUILayoutOption[] layoutOptions)
+	// TODO: non layout list
+        public static object DrawReorderableList(Rect position, object value, string label)
         {
             ReorderableList callList = null;
 
@@ -170,13 +172,13 @@ namespace HH.Editor
             {
                 callList = new(serializedValue.serializedObject, serializedValue, true, true, true, true);
 
-                if (content == null)
+                if (label == string.Empty)
                 {
                     callList.drawHeaderCallback = (r => EditorGUI.LabelField(r, new GUIContent(serializedValue.displayName, serializedValue.tooltip)));
                 }
                 else
                 {
-                    callList.drawHeaderCallback = (r => EditorGUI.LabelField(r, content));
+                    callList.drawHeaderCallback = (r => EditorGUI.LabelField(r, label));
                 }
 
                 callList.drawElementCallback = (rect, i, active, focused) =>
@@ -187,7 +189,7 @@ namespace HH.Editor
                     EditorGUILayout.PropertyField(listItem);
                 };
 
-                callList.DoLayoutList();
+                callList.DoList(position);
             }
             else if (value is IList listValue)
             {
@@ -196,13 +198,13 @@ namespace HH.Editor
 
                 callList = new(listValue, elementType, true, true, true, true);
 
-                if (content == null)
+                if (label == string.Empty)
                 {
                     callList.drawHeaderCallback = (r => EditorGUI.LabelField(r, new GUIContent("List Header", "List Tooltip")));
                 }
                 else
                 {
-                    callList.drawHeaderCallback = (r => EditorGUI.LabelField(r, content));
+                    callList.drawHeaderCallback = (r => EditorGUI.LabelField(r, label));
                 }
 
                 callList.drawElementCallback = (rect, i, active, focused) =>
@@ -216,8 +218,68 @@ namespace HH.Editor
                     listValue[i] = result;
                 };
 
-                callList.DoLayoutList();
+                callList.DoList(position);
             }
+
+            return callList;
+        }
+
+        public static object DrawReorderableList(object value, GUIContent content, GUILayoutOption[] layoutOptions)
+        {
+            ReorderableList callList = null;
+
+			if (value is SerializedProperty serializedValue)
+			{
+				callList = new(serializedValue.serializedObject, serializedValue, true, true, true, true);
+
+				if (content == null)
+				{
+					callList.drawHeaderCallback = (r => EditorGUI.LabelField(r, new GUIContent(serializedValue.displayName, serializedValue.tooltip)));
+				}
+				else
+				{
+					callList.drawHeaderCallback = (r => EditorGUI.LabelField(r, content));
+				}
+
+				callList.drawElementCallback = (rect, i, active, focused) =>
+				{
+					SerializedProperty listItem = serializedValue.GetArrayElementAtIndex(i);
+					rect.height = EditorGUIUtility.singleLineHeight;
+
+					EditorGUILayout.PropertyField(listItem);
+				};
+
+				callList.DoLayoutList();
+			}
+			else if (value is IList listValue)
+			{
+				Type elementType = listValue.GetType().GetElementType();
+				elementType ??= listValue.GetType().GetGenericTypeDefinition();
+
+				callList = new(listValue, elementType, true, true, true, true);
+
+				if (content == null)
+				{
+					callList.drawHeaderCallback = (r => EditorGUI.LabelField(r, new GUIContent("List Header", "List Tooltip")));
+				}
+				else
+				{
+					callList.drawHeaderCallback = (r => EditorGUI.LabelField(r, content));
+				}
+
+				callList.drawElementCallback = (rect, i, active, focused) =>
+				{
+					var listItem = listValue[i];
+					rect.height = EditorGUIUtility.singleLineHeight;
+
+					// object result = DrawField(rect, elementType, "", listItem);
+					Debug.Log(elementType);
+					object result = DrawField(rect, elementType, "", listItem);
+					listValue[i] = result;
+				};
+
+				callList.DoLayoutList();
+			}
 
             return callList;
         }
